@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisión de cuentas de crédito en Taiwán</title>
+<style>
+:root{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#173644;background:#f5f5ef}
+*{box-sizing:border-box}body{max-width:960px;margin:0 auto;padding:clamp(18px,5vw,60px) 20px}
+h1,h2,p{margin:0}h1{font:clamp(30px,5vw,48px)/1.1 Georgia,serif;max-width:760px}
+h2{font:26px Georgia,serif}header p{margin:12px 0 22px;color:#46616c}
+.controls,article,section{background:white;border:1px solid #cbd5d4;border-radius:10px;padding:18px}
+.controls,.cards{display:grid;gap:14px}.controls{grid-template-columns:2fr 1fr}
+label{display:block;font-weight:600}select{display:block;width:100%;margin-top:4px;border:1px solid #849b9c;border-radius:5px;padding:8px;color:inherit;background:white;font:inherit}
+.cards{grid-template-columns:repeat(3,1fr);margin:14px 0}article span{display:block;color:#45616a}strong{font-size:32px;color:#105d59}
+section{margin:14px 0}section p{margin:7px 0}.row{display:grid;grid-template-columns:78px 1fr 74px;gap:10px;align-items:center;margin:10px 0}
+.track{background:#e6efec;border-radius:4px;overflow:hidden;height:14px}.fill{background:#16817a;height:100%}.pct{text-align:right}
+table{border-collapse:collapse;width:100%;text-align:right}th,td{padding:7px;border-bottom:1px solid #d6e0de}th:first-child,td:first-child{text-align:left}
+tr.active{background:#e4f4ef;font-weight:700}.scroll{overflow-x:auto}footer{color:#4a6167;font-size:14px}
+@media(max-width:600px){.controls,.cards{grid-template-columns:1fr}.cards{gap:6px}article{display:flex;align-items:center;justify-content:space-between;padding:8px 14px}strong{font-size:24px}}
+</style>
+<main><header><h1>Revisión de cuentas de crédito en Taiwán</h1><p id="muestra"></p></header>
+<div class="controls"><label>Modelo<select id="modelo"></select></label><label>Umbral de revisión<select id="corte"></select></label></div>
+<div aria-live="polite"><div class="cards"><article><span>Cuentas en revisión</span><strong id="revisadas"></strong></article>
+<article><span>Incumplimientos detectados</span><strong id="detectadas"></strong></article>
+<article><span>Falsas alarmas</span><strong id="falsas"></strong></article></div>
+<section><h2>Revisión por sexo registrado</h2><p>Porcentaje de cuentas de cada grupo que supera o iguala el umbral.</p>
+<div id="grupos"></div><p id="diferencia"></p></section></div>
+<section><h2>Comparación de umbrales</h2><div class="scroll"><table><thead><tr><th>Corte</th><th>Revisadas</th><th>Detectadas</th><th>Falsas alarmas</th><th>Brecha H − M (pp)</th></tr></thead><tbody id="filas"></tbody></table></div></section>
+<footer>Fuente: UCI, Default of Credit Card Clients. Seguimiento simulado de cuentas existentes, octubre de 2005.</footer></main>
+<script type="application/json" id="datos">{"modelos": {"Regresión logística": [{"corte": 0.2, "revisadas": 2457, "detectadas": 1170, "falsas": 1287, "grupo_h": 0.2928392309835609, "grupo_m": 0.2598410644982443, "brecha": 3.2998166485316616}, {"corte": 0.3, "revisadas": 1653, "detectadas": 956, "falsas": 697, "grupo_h": 0.2031206464196155, "grupo_m": 0.17076326002587322, "brecha": 3.235738639374228}, {"corte": 0.5, "revisadas": 1119, "detectadas": 745, "falsas": 374, "grupo_h": 0.13708553914739482, "grupo_m": 0.11587506930327111, "brecha": 2.121046984412371}], "Frecuencia por perfil": [{"corte": 0.2, "revisadas": 3079, "detectadas": 1322, "falsas": 1757, "grupo_h": 0.35664530509891335, "grupo_m": 0.33247089262613194, "brecha": 2.4174412472781404}, {"corte": 0.3, "revisadas": 1945, "detectadas": 1049, "falsas": 896, "grupo_h": 0.24268598495402618, "grupo_m": 0.19848456847163187, "brecha": 4.420141648239431}, {"corte": 0.5, "revisadas": 1194, "detectadas": 783, "falsas": 411, "grupo_h": 0.14739481749791028, "grupo_m": 0.12289780077619664, "brecha": 2.4497016721713645}]}, "cuentas": 9000, "impagos": 2028}</script><script>
+const datos=JSON.parse(document.getElementById("datos").textContent);
+const el=id=>document.getElementById(id);
+const entero=n=>n.toLocaleString("de-DE");
+const decimal=n=>n.toLocaleString("es",{minimumFractionDigits:2,maximumFractionDigits:2});
+const modelos=Object.keys(datos.modelos);
+for(const nombre of modelos) el("modelo").add(new Option(nombre,nombre));
+datos.modelos[modelos[0]].forEach((fila,i)=>el("corte").add(new Option(decimal(fila.corte),i)));
+el("corte").value="1";
+el("muestra").textContent=entero(datos.cuentas)+" cuentas de prueba · "+entero(datos.impagos)+" incumplimientos observados";
+function mostrar(){
+ const filas=datos.modelos[el("modelo").value], i=Number(el("corte").value), actual=filas[i];
+ for(const clave of ["revisadas","detectadas","falsas"]) el(clave).textContent=entero(actual[clave]);
+ el("grupos").innerHTML=[["Hombres",actual.grupo_h],["Mujeres",actual.grupo_m]].map(([nombre,tasa])=>
+ '<div class="row"><span>'+nombre+'</span><div class="track"><div class="fill" style="width:'+100*tasa+'%"></div></div><span class="pct">'+decimal(100*tasa)+' %</span></div>').join("");
+ el("diferencia").textContent="Brecha de revisión (hombres menos mujeres): "+decimal(actual.brecha)+" puntos porcentuales.";
+ el("filas").innerHTML=filas.map((f,j)=>'<tr class="'+(i===j?"active":"")+'"><td>'+decimal(f.corte)+'</td><td>'+entero(f.revisadas)+'</td><td>'+entero(f.detectadas)+'</td><td>'+entero(f.falsas)+'</td><td>'+decimal(f.brecha)+'</td></tr>').join("");
+}
+el("modelo").onchange=mostrar;el("corte").onchange=mostrar;mostrar();
+</script></html>
